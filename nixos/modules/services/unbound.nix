@@ -36,6 +36,56 @@
     }
   ];
 
+  # Watchdog for the cases the dispatcher misses: every 30s, resolve a random
+  # name through unbound. If that fails while the upstream is reachable over
+  # TCP, unbound is wedged (e.g. failed trust-anchor priming), so restart it.
+  # If the upstream is unreachable too, the network itself is down and a
+  # restart would just fail again, so leave it to the dispatcher.
+  systemd.services.unbound-watchdog = {
+    description = "Restart unbound when it stops resolving";
+    after = [ "unbound.service" ];
+    serviceConfig.Type = "oneshot";
+    path = with pkgs; [ dnsutils coreutils systemd bash ];
+    script = ''
+      resolves() {
+        status=$(dig +time=3 +tries=1 @127.0.0.1 "wd-$RANDOM$RANDOM.cloudflare.com" A \
+          | sed -n 's/.*status: \([A-Z]*\).*/\1/p')
+        [ "$status" = NOERROR ] || [ "$status" = NXDOMAIN ]
+      }
+      upstream_reachable() {
+        timeout 3 bash -c 'exec 3<>/dev/tcp/1.1.1.1/853' 2>/dev/null \
+          || timeout 3 bash -c 'exec 3<>/dev/tcp/1.0.0.1/853' 2>/dev/null
+      }
+
+      systemctl is-active --quiet unbound.service || exit 0
+
+      # Give a fresh (re)start time to prime before judging it.
+      started=$(date -d "$(systemctl show -P ActiveEnterTimestamp unbound.service)" +%s)
+      [ $(( $(date +%s) - started )) -ge 60 ] || exit 0
+
+      resolves && exit 0
+      sleep 5
+      resolves && exit 0
+
+      if ! upstream_reachable; then
+        echo "unbound not resolving, but upstream unreachable too; network is down, not restarting"
+        exit 0
+      fi
+
+      echo "unbound not resolving while upstream is reachable; restarting"
+      systemctl restart unbound.service
+    '';
+  };
+
+  systemd.timers.unbound-watchdog = {
+    wantedBy = [ "timers.target" ];
+    timerConfig = {
+      OnBootSec = "2min";
+      OnUnitActiveSec = "30s";
+      AccuracySec = "5s";
+    };
+  };
+
   services.unbound = {
     enable = true;
     settings = {
@@ -49,6 +99,8 @@
         prefetch = "yes";
         hide-identity = "yes";
         hide-version = "yes";
+        # Retry upstreams marked unreachable after 60s instead of 15m.
+        infra-host-ttl = 60;
       };
 
       forward-zone = [
