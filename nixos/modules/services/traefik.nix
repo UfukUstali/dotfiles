@@ -21,6 +21,9 @@ let
         "1.1.1.1:53"
         "8.8.8.8:53"
       ];
+      # Hetzner's name servers nearest to us answer with a new record well before the ones
+      # Let's Encrypt asks, which then finds nothing and fails the challenge.
+      propagation.delayBeforeChecks = "60s";
     };
   };
 in
