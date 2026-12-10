@@ -51,6 +51,9 @@ in
         websecure = {
           address = ":443";
           inherit http;
+          # HTTP/3 over UDP beside HTTP/2 and 1.1 over TCP. Responses advertise it, and clients
+          # that can't reach it stay on TCP.
+          http3.advertisedPort = 443;
         };
       };
       certificatesResolvers = {
@@ -85,4 +88,5 @@ in
     80
     443
   ];
+  networking.firewall.allowedUDPPorts = [ 443 ];
 }
