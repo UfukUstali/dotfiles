@@ -1,6 +1,7 @@
 # Traefik on the host: the edge for the apps in apps.nix, which it reaches on loopback.
 # Routes come from the watched directory /var/lib/traefik-routes. NixOS links nixos.toml into it
 # from services.traefik.dynamicConfigOptions, and each deployed app links its own file.
+# Tenants' domains come from the URL in the environment file, which names the app serving each.
 { config, pkgs, ... }:
 
 let
@@ -30,7 +31,8 @@ in
 {
   services.traefik = {
     enable = true;
-    # HETZNER_API_TOKEN for the DNS challenge.
+    # HETZNER_API_TOKEN for the DNS challenge, and where to read the tenants' routes with which
+    # secret. The static file below takes the last two from it.
     environmentFiles = [ "/var/lib/secrets/traefik.env" ];
     staticConfigOptions = {
       global = {
@@ -66,6 +68,12 @@ in
       providers.file = {
         directory = routes;
         watch = true;
+      };
+      # When the URL doesn't answer, the routes it last gave stay.
+      providers.http = {
+        endpoint = "\${TENANT_ROUTES_URL}";
+        headers.Authorization = "Bearer \${TENANT_ROUTES_SECRET}";
+        pollInterval = "15s";
       };
     };
     # The module's own static file points the file provider at a single file, which leaves no
