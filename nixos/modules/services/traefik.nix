@@ -1,0 +1,85 @@
+# Traefik on the host: the edge for the apps in apps.nix, which it reaches on loopback.
+# Routes come from the watched directory /var/lib/traefik-routes. NixOS links nixos.toml into it
+# from services.traefik.dynamicConfigOptions, and each deployed app links its own file.
+{ config, pkgs, ... }:
+
+let
+  cfg = config.services.traefik;
+  format = pkgs.formats.toml { };
+  routes = "/var/lib/traefik-routes";
+  # Both entry points keep this from nar-eksisi's Traefik.
+  http.aliasHeadersStrategy = "delete";
+  # Domains are proven over DNS, so a certificate can be issued before its domain points here,
+  # and for wildcards.
+  acme = {
+    email = "ustaliufuk73@gmail.com";
+    storage = "${cfg.dataDir}/acme.json";
+    caServer = "https://acme-v02.api.letsencrypt.org/directory";
+    dnsChallenge = {
+      provider = "hetzner";
+      resolvers = [
+        "1.1.1.1:53"
+        "8.8.8.8:53"
+      ];
+    };
+  };
+in
+{
+  services.traefik = {
+    enable = true;
+    # HETZNER_API_TOKEN for the DNS challenge.
+    environmentFiles = [ "/var/lib/secrets/traefik.env" ];
+    staticConfigOptions = {
+      global = {
+        checkNewVersion = false;
+        sendAnonymousUsage = false;
+      };
+      log.level = "INFO";
+      entryPoints = {
+        web = {
+          address = ":80";
+          http = http // {
+            redirections.entryPoint = {
+              to = "websecure";
+              scheme = "https";
+            };
+          };
+        };
+        websecure = {
+          address = ":443";
+          inherit http;
+        };
+      };
+      certificatesResolvers = {
+        # Our own domains.
+        production.acme = acme;
+        # Domains other people own. They delegate the challenge's record to a zone of ours, so
+        # the same provider proves them.
+        customdomain.acme = acme;
+      };
+      providers.file = {
+        directory = routes;
+        watch = true;
+      };
+    };
+    # The module's own static file points the file provider at a single file, which leaves no
+    # place for the apps' routes, so this one is generated from the options as they are.
+    staticConfigFile = format.generate "traefik.toml" cfg.staticConfigOptions;
+    dynamicConfigOptions.tls.options.default = {
+      minVersion = "VersionTLS12";
+      # Names without a certificate are refused instead of answered with a self-signed one.
+      sniStrict = true;
+    };
+  };
+
+  systemd.tmpfiles.rules = [
+    # Wheel members deploy apps.
+    "d ${routes} 0775 root wheel - -"
+    "L+ ${routes}/nixos.toml - - - - ${format.generate "nixos.toml" cfg.dynamicConfigOptions}"
+  ];
+
+  networking.firewall.allowedTCPPorts = [
+    80
+    443
+  ];
+}
