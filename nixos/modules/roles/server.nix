@@ -22,6 +22,8 @@
   environment.systemPackages = with pkgs; [
     git
     curl
+    # Lets SSH sessions from Ghostty (TERM=xterm-ghostty) use clear, tput, etc.
+    ghostty.terminfo
   ];
 
   # Add your public keys so you can log in to fresh installs.
