@@ -73,7 +73,7 @@ in
       providers.http = {
         endpoint = "\${TENANT_ROUTES_URL}";
         headers.Authorization = "Bearer \${TENANT_ROUTES_SECRET}";
-        pollInterval = "15s";
+        pollInterval = "60s";
       };
     };
     # The module's own static file points the file provider at a single file, which leaves no
