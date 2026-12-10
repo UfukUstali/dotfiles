@@ -3,6 +3,9 @@ if status is-interactive
   fish_default_key_bindings
 end
 
+# No welcome text. Set here, not as a universal var, because fish_variables isn't tracked.
+set -g fish_greeting
+
 if command -sq hyprctl; and command -sq jq
     set -gx HYPR_WINDOW_ADDRESS (hyprctl activewindow -j | jq -r '.address')
 end
