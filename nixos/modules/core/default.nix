@@ -1,5 +1,5 @@
 # Baseline configuration shared by every host (workstation or server).
-{ config, pkgs, ... }:
+{ config, lib, pkgs, ... }:
 
 {
   nix.settings.experimental-features = [ "nix-command" "flakes" ];
@@ -95,5 +95,5 @@
   };
 
   # Override per host to match the release of its first install.
-  system.stateVersion = "24.11";
+  system.stateVersion = lib.mkDefault "24.11";
 }

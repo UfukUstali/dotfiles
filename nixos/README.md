@@ -12,6 +12,7 @@ hosts/                 # one directory per machine
   hetzner-uefi/        #   UEFI VPS      (server, template)
   hetzner-legacy/      #   BIOS VPS      (server, template)
   nar-eksisi/          #   nar-eksisi    (server, real Hetzner BIOS VPS)
+  penguen/             #   penguen       (server, real Hetzner UEFI VPS)
 modules/
   core/                # baseline for every host (nix, locale, user, base pkgs)
   boot/                # uefi.nix (systemd-boot) | legacy.nix (GRUB/BIOS)
@@ -38,6 +39,7 @@ variant, and either `modules/desktop` (workstation) or `modules/roles/server.nix
 | `hetzner-uefi`   | server      | UEFI   |
 | `hetzner-legacy` | server      | BIOS   |
 | `nar-eksisi`     | server      | BIOS   |
+| `penguen`        | server      | UEFI   |
 
 ## Adding a host
 

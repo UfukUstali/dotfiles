@@ -85,6 +85,12 @@
           name = "nar-eksisi";
           home = serverHome;
         };
+
+        # Real Hetzner cloud VPS (UEFI), installed from the NixOS live ISO.
+        penguen = mkHost {
+          name = "penguen";
+          home = serverHome;
+        };
       };
     };
 }
