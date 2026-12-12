@@ -19,14 +19,7 @@
     google-chrome
     gh
     remmina
-    # AnyDesk re-uploaded the 8.1.0 tarball in place (2026-11-03), so the
-    # nixpkgs hash is stale. Drop this override once nixpkgs catches up.
-    (anydesk.overrideAttrs (old: {
-      src = fetchurl {
-        url = old.src.url;
-        hash = "sha256-zS5P2eyTHZY7cBW8mQ2Q6M0lXcx9VZZTtpG3Bb6u7IQ=";
-      };
-    }))
+    anydesk
     playerctl
     onlyoffice-desktopeditors
     ghostty

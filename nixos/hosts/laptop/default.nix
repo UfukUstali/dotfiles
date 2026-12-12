@@ -15,6 +15,7 @@
     ../../modules/services/tailscale.nix
     ../../modules/services/libvirt.nix
     ../../modules/services/bootvine.nix
+    ../../modules/services/android.nix
   ];
 
   networking = {
